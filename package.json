@@ -1,0 +1,9 @@
+{
+  "name": "n8n-lead-workflows",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Four n8n workflows for leads and orders, tested in a real n8n.",
+  "author": "Muhammad Hammad",
+  "license": "MIT",
+  "type": "module"
+}
