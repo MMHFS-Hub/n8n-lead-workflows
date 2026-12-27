@@ -1,7 +1,7 @@
 # n8n workflows for leads and orders
 
 Four workflows that you can import into n8n.
-Every lead and every order reaches your team, once, and nothing gets lost when a service is down.
+Every lead and every order reaches your team once, and you hear about it when something fails.
 
 | Workflow                                                                     | From                 | To                               |
 | ---------------------------------------------------------------------------- | -------------------- | -------------------------------- |
