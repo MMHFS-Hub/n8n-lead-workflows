@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { after, before, describe, it } from "node:test";
-import { startN8n } from "./n8n.mjs";
 
+/**
+ * The same tests run twice: in the real n8n, and in the small engine of the
+ * page. So the page can't show anything that n8n would not do.
+ */
+const isPage = process.env.ENGINE === "page";
 const FOLDER = "workflows/";
 let n8n;
 
 before(async () => {
-  n8n = await startN8n();
+  n8n = isPage
+    ? await (await import("./page.mjs")).startPage()
+    : await (await import("./n8n.mjs")).startN8n();
 });
 
 after(() => n8n.stop());

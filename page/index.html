@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dakiya | Your leads arrive while you sleep</title>
+    <meta
+      name="description"
+      content="Real n8n workflows as a little town at night. A postman carries every lead from step to step. Try your own file too."
+    />
+    <meta name="theme-color" content="#1e3242" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <meta
+      property="og:title"
+      content="Dakiya | Your leads arrive while you sleep"
+    />
+    <meta
+      property="og:description"
+      content="Real n8n workflows as a little town at night. A postman carries every lead from step to step."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://mmhfs-hub.github.io/n8n-lead-workflows/share.jpg"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header class="header">
+      <a class="logo" href="./"
+        >Dakiya <span lang="ur" dir="rtl" aria-hidden="true">ڈاکیا</span></a
+      >
+      <nav id="tabs" aria-label="Workflows"></nav>
+      <div class="tools">
+        <button id="sound" type="button" aria-pressed="false">Sound off</button>
+        <a href="https://github.com/MMHFS-Hub/n8n-lead-workflows"
+          >See the code</a
+        >
+      </div>
+    </header>
+
+    <main>
+      <div class="town" id="town">
+        <canvas
+          id="canvas"
+          role="img"
+          aria-label="A little town at night. Every house is a step of the workflow."
+        ></canvas>
+        <div id="labels"></div>
+        <p id="bubble" aria-live="polite" hidden></p>
+        <div class="views">
+          <button id="look" type="button">See the whole town</button>
+          <button id="skip" type="button" hidden>Skip the ride</button>
+        </div>
+      </div>
+
+      <section class="letter" id="letter">
+        <div class="stamp" id="stamp" aria-hidden="true"></div>
+        <h1 id="title"></h1>
+        <p id="text"></p>
+        <form id="form"></form>
+      </section>
+
+      <section class="arrived" id="arrived" aria-live="polite"></section>
+    </main>
+    <input id="file" type="file" accept=".json,application/json" hidden />
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

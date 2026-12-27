@@ -1,9 +1,33 @@
 {
   "name": "n8n-lead-workflows",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Four n8n workflows for leads and orders, tested in a real n8n.",
+  "description": "Four n8n workflows for leads and orders, tested in a real n8n, and a town where a postman carries a lead through them.",
   "author": "Muhammad Hammad",
   "license": "MIT",
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite page",
+    "build": "vite build page",
+    "test": "ENGINE=page node --test tests/*.test.mjs",
+    "test:browser": "playwright test",
+    "types": "tsc",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "^6.0.1",
+    "@fontsource/young-serif": "^6.0.1",
+    "luxon": "^3.7.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^22.20.8",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
 }
