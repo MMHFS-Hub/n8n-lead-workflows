@@ -62,10 +62,7 @@ const KINDS: [RegExp, Kind][] = [
     /hubspot|salesforce|pipedrive|zoho|crm|mailchimp|activeCampaign|calendar|asana|trello|jira|clickUp/i,
     "hall",
   ],
-  [
-    /agent|chain|openAi|anthropic|gemini|informationExtractor|textClassifier|sentiment|langchain/i,
-    "observatory",
-  ],
+  [/agent|openAi/i, "observatory"],
   [/httpRequest|graphql|rss|mqtt|webhook/i, "mast"],
   [/mail|imap|smtp/i, "post"],
   [/wooCommerce|shopify|stripe|payPal/i, "shop"],
@@ -73,6 +70,8 @@ const KINDS: [RegExp, Kind][] = [
 
 export function kindOf(node: Node): Kind {
   const type = node.type.split(".").at(-1)!;
+  // All steps in which an AI thinks come from the same package.
+  if (node.type.includes("langchain.")) return "observatory";
   const found = KINDS.find(([pattern]) => pattern.test(type));
   if (found) return found[1];
   // The same kind of step always gets the same house.
