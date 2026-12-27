@@ -1,0 +1,164 @@
+{
+  "name": "4. Tell me when a workflow fails",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Set up\n\n1. Open **Tell me**: connect Slack and pick a channel\n2. Save this workflow\n3. Open the settings of each of your other workflows, and choose this one as **Error workflow**",
+        "height": 416,
+        "width": 400,
+        "color": 4
+      },
+      "id": "00000000-0000-4000-8000-000000000040",
+      "name": "Set up",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## One message per problem and hour\nA workflow that fails every minute would send 60 messages an hour. Here you get one, with a link to the run that failed",
+        "height": 416,
+        "width": 1152,
+        "color": 7
+      },
+      "id": "00000000-0000-4000-8000-000000000041",
+      "name": "Part 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "00000000-0000-4000-8000-000000000042",
+      "name": "A workflow failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Slack reads <, > and & as commands. A stranger could call the whole\n// team with \"<!channel>\", so these three signs become normal text.\nconst safe = (text) =>\n  String(text ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n\n// A start step that fails has \"trigger\" instead of \"execution\".\nconst { workflow, execution, trigger } = $json;\nconst error = execution?.error ?? trigger?.error ?? {};\nconst problem = String(error.message ?? 'Unknown problem').slice(0, 500);\nconst step = execution?.lastNodeExecuted ?? 'the start';\n\nreturn {\n  key: [workflow.id, step, problem, $now.toFormat('yyyy-MM-dd HH')].join('|'),\n  text: [\n    `*\"${safe(workflow.name)}\" stopped at \"${safe(step)}\"*`,\n    safe(problem),\n    execution?.url ? `<${execution.url}|Open the run>` : '',\n  ]\n    .filter(Boolean)\n    .join('\\n'),\n};"
+      },
+      "id": "00000000-0000-4000-8000-000000000043",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.key }}",
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000044",
+      "name": "Once per hour",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        384,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#alerts"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000045",
+      "name": "Tell me",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        608,
+        208
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "pinData": {
+    "A workflow failed": [
+      {
+        "json": {
+          "execution": {
+            "id": "231",
+            "url": "https://n8n.example.com/workflow/1/executions/231",
+            "error": {
+              "message": "The service refused the connection"
+            },
+            "lastNodeExecuted": "Save the row",
+            "mode": "trigger"
+          },
+          "workflow": {
+            "id": "1",
+            "name": "1. Website lead to Google Sheets and Slack"
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "A workflow failed": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Once per hour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Once per hour": {
+      "main": [
+        [
+          {
+            "node": "Tell me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

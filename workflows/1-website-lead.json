@@ -1,0 +1,414 @@
+{
+  "name": "1. Website lead to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Set up\n\n1. Import `sheets/leads.csv` into Google Sheets and name the tab **Leads**\n2. Open the two Google Sheets steps: sign in, and paste the address of your sheet\n3. Open **Tell the team**: connect Slack and pick a channel\n4. Open **Website form**: put the address of your website in *Allowed Origins*, and send your form to the *Production URL*\n5. Publish the workflow\n\nTo try it first, click **Execute** at the bottom. The form is already filled in with an example.",
+        "height": 480,
+        "width": 400,
+        "color": 4
+      },
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Set up",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Check\nRefuses robots, empty forms and wrong email addresses, and tells the visitor what to correct",
+        "height": 480,
+        "width": 704,
+        "color": 7
+      },
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Part 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Save, without duplicates\nSomeone who writes again gets no second row. The old row gets the new message and counts it",
+        "height": 480,
+        "width": 704,
+        "color": 7
+      },
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Part 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        616,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Answer\nThe visitor gets the answer first. So it arrives even when Slack is down",
+        "height": 480,
+        "width": 560,
+        "color": 7
+      },
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Part 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1352,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "website-lead",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "https://your-website.com"
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Website form",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -64,
+        208
+      ],
+      "webhookId": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// The form sends: name, email, phone, message and source.\n// \"website\" is a hidden field. People don't see it, robots fill it in.\nconst form = $json.body ?? {};\nconst line = (value, length) =>\n  String(value ?? '').replace(/\\s+/g, ' ').trim().slice(0, length);\n\nconst lead = {\n  name: line(form.name, 100),\n  email: line(form.email, 200).toLowerCase(),\n  phone: line(form.phone, 30),\n  message: String(form.message ?? '').trim().slice(0, 2000),\n  source: line(form.source, 100) || 'Website',\n};\n\nconst problems = [];\nconst isEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(lead.email);\n\nif (line(form.website, 1)) problems.push('This looks like a robot.');\nif (!lead.name) problems.push('Please fill in your name.');\nif (!isEmail) problems.push('Please check your email address.');\nif (!lead.message) problems.push('Please write a message.');\n\nreturn { isReal: problems.length === 0, problems, lead };"
+      },
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "Check the form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.isReal }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000008",
+      "name": "Is it a real lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        384,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, problems: $json.problems } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000009",
+      "name": "Say what is wrong",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Email",
+              "lookupValue": "={{ $json.lead.email }}"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Look up the email",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        144
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// The names here are the names of the columns in the sheet.\nconst { lead } = $('Check the form').first().json;\nconst before = $json; // The row that is already there, or nothing\nconst now = $now.toFormat('yyyy-MM-dd HH:mm');\n\nreturn {\n  Email: lead.email,\n  Name: lead.name,\n  Phone: lead.phone || before.Phone || '',\n  Message: lead.message,\n  Source: before.Source || lead.source,\n  'First contact': before['First contact'] || now,\n  'Last contact': now,\n  Messages: Number(before.Messages || 0) + 1,\n};"
+      },
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Write the row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "Save the row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        144
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true } }}",
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Thank the visitor",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1408,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Slack reads <, > and & as commands. A stranger could call the whole\n// team with \"<!channel>\", so these three signs become normal text.\nconst safe = (text) =>\n  String(text ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n\nconst row = $('Write the row').first().json;\nconst title =\n  row.Messages === 1\n    ? `*New lead: ${safe(row.Name)}*`\n    : `*${safe(row.Name)} wrote again* (message ${row.Messages})`;\n\nconst contact = [row.Email, row.Phone, row.Source].filter(Boolean).join(', ');\n\nreturn { text: [title, safe(contact), '', safe(row.Message)].join('\\n') };"
+      },
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#leads"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000015",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1632,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "pinData": {
+    "Website form": [
+      {
+        "json": {
+          "headers": {},
+          "params": {},
+          "query": {},
+          "body": {
+            "name": "Sara Khan",
+            "email": "sara@example.com",
+            "phone": "+1 555 0100",
+            "message": "Hello, we need an online store with about 200 products before March. Our budget is $3,000.",
+            "source": "Contact page",
+            "website": ""
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Website form": {
+      "main": [
+        [
+          {
+            "node": "Check the form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the form": {
+      "main": [
+        [
+          {
+            "node": "Is it a real lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it a real lead?": {
+      "main": [
+        [
+          {
+            "node": "Look up the email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Say what is wrong",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look up the email": {
+      "main": [
+        [
+          {
+            "node": "Write the row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the row": {
+      "main": [
+        [
+          {
+            "node": "Save the row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the row": {
+      "main": [
+        [
+          {
+            "node": "Thank the visitor",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

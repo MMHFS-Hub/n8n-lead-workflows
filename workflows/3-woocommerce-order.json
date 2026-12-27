@@ -1,0 +1,320 @@
+{
+  "name": "3. Paid WooCommerce order to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Set up\n\n1. Import `sheets/orders.csv` into Google Sheets and name the tab **Orders**\n2. Open **Order changed**: connect your shop with a key from *WooCommerce, Settings, Advanced, REST API*\n3. Open **Save the row**: sign in, and paste the address of your sheet\n4. Open **Tell the team**: connect Slack and pick a channel\n5. Publish the workflow",
+        "height": 464,
+        "width": 400,
+        "color": 4
+      },
+      "id": "00000000-0000-4000-8000-000000000029",
+      "name": "Set up",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Paid orders, each one once\nWooCommerce reports an order again after every small change. Only the first message about a paid order goes on",
+        "height": 464,
+        "width": 704,
+        "color": 7
+      },
+      "id": "00000000-0000-4000-8000-000000000030",
+      "name": "Part 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Save and tell the team",
+        "height": 464,
+        "width": 1024,
+        "color": 7
+      },
+      "id": "00000000-0000-4000-8000-000000000031",
+      "name": "Part 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        616,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "event": "order.updated"
+      },
+      "id": "00000000-0000-4000-8000-000000000033",
+      "name": "Order changed",
+      "type": "n8n-nodes-base.wooCommerceTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        224
+      ],
+      "webhookId": "00000000-0000-4000-8000-000000000032"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "processing",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000034",
+      "name": "Is it paid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        160,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.id }}",
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000035",
+      "name": "Only once per order",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        384,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// The names here are the names of the columns in the sheet.\nconst order = $json;\nconst customer = order.billing ?? {};\nconst items = (order.line_items ?? []).map(\n  ({ quantity, name }) => `${quantity} × ${name}`,\n);\n\nreturn {\n  Order: String(order.number ?? order.id),\n  Date: String(order.date_paid ?? order.date_created ?? '').replace('T', ' ').slice(0, 16),\n  Customer: `${customer.first_name ?? ''} ${customer.last_name ?? ''}`.trim(),\n  Email: customer.email ?? '',\n  Country: customer.country ?? '',\n  Items: items.join(', '),\n  Total: Number(order.total),\n  Currency: order.currency ?? '',\n  Payment: order.payment_method_title ?? '',\n};"
+      },
+      "id": "00000000-0000-4000-8000-000000000036",
+      "name": "Write the row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Orders"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000037",
+      "name": "Save the row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        912,
+        224
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Slack reads <, > and & as commands. A stranger could call the whole\n// team with \"<!channel>\", so these three signs become normal text.\nconst safe = (text) =>\n  String(text ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n\nconst order = $('Only once per order').item.json;\nconst row = $('Write the row').item.json;\nconst total = `${row.Total.toFixed(2)} ${row.Currency}`;\nconst customer = [row.Customer, row.Country].filter(Boolean).join(', ');\n\nreturn {\n  text: [\n    `*New order ${safe(row.Order)}: ${safe(total)}*`,\n    ...order.line_items.map(({ quantity, name }) => `${quantity} × ${safe(name)}`),\n    safe(customer),\n  ].join('\\n'),\n};"
+      },
+      "id": "00000000-0000-4000-8000-000000000038",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#orders"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000039",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1360,
+        224
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "pinData": {
+    "Order changed": [
+      {
+        "json": {
+          "id": 1042,
+          "number": "1042",
+          "status": "processing",
+          "currency": "USD",
+          "total": "120.00",
+          "date_created": "2026-12-27T10:12:00",
+          "date_paid": "2026-12-27T10:13:20",
+          "payment_method_title": "Credit card",
+          "billing": {
+            "first_name": "Sara",
+            "last_name": "Khan",
+            "email": "sara@example.com",
+            "country": "PK"
+          },
+          "line_items": [
+            {
+              "name": "Large mug",
+              "quantity": 2
+            },
+            {
+              "name": "Tall vase",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Order changed": {
+      "main": [
+        [
+          {
+            "node": "Is it paid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it paid?": {
+      "main": [
+        [
+          {
+            "node": "Only once per order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only once per order": {
+      "main": [
+        [
+          {
+            "node": "Write the row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the row": {
+      "main": [
+        [
+          {
+            "node": "Save the row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the row": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
