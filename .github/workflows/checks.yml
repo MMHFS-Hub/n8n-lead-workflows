@@ -1,0 +1,20 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        n8n: ["2.50.20", latest]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the tests inside n8n ${{ matrix.n8n }}
+        run: >
+          docker run --rm -v "$PWD:/work:ro" -w /work --entrypoint node
+          n8nio/n8n:${{ matrix.n8n }} --test tests/workflows.test.mjs
