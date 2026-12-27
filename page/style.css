@@ -438,7 +438,7 @@ body:not(.morning) .town::after {
   }
 
   textarea {
-    height: 4.5rem;
+    height: 4.875rem;
     scrollbar-width: thin;
   }
 }
